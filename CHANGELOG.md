@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-19
+
+### Added
+
+- One-shot install without cloning: `curl -fsSL https://raw.githubusercontent.com/Kinsman4249/debian-security-alerting/main/install.sh | sudo bash`.
+- `install.sh` self-bootstraps by downloading the repo tarball (`INSTALL_REF` selects branch/tag, default `main`) when the helper files are not present next to it.
+- `ASSUME_YES=1` env option for fully non-interactive runs when all settings are pre-set; prompts read from `/dev/tty` when the script is piped and a terminal is available.
+- README documents the curl and `gh api` tarball one-liners.
+
 ## [1.0.1] - 2026-12-19
 
 ### Added

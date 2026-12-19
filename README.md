@@ -35,6 +35,27 @@ automatic reboots after kernel updates, and a scheduled apt update/upgrade cron.
 
 ## Install
 
+### One-line install (no clone)
+
+Run directly on the server with `curl`:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Kinsman4249/debian-security-alerting/main/install.sh | sudo bash
+```
+
+`install.sh` notices that the helper files are not next to it, downloads the
+repo tarball, and runs the copy inside it. To test a specific branch or tag,
+set `INSTALL_REF`, for example `INSTALL_REF=v1.0.2`.
+
+Or fetch the tarball with the GitHub CLI (no git clone):
+
+```sh
+tmp=$(mktemp -d) && gh api repos/Kinsman4249/debian-security-alerting/tarball/main \
+  | tar -xz -C "$tmp" && sudo bash "$tmp"/*/install.sh
+```
+
+### From a clone
+
 ```sh
 git clone https://github.com/Kinsman4249/debian-security-alerting.git
 cd debian-security-alerting
@@ -53,12 +74,13 @@ The installer prompts for:
 It then shows a summary and asks for confirmation before changing anything.
 At the end it offers a full upgrade and, if a new kernel is waiting, a reboot.
 
-The same values can be pre-set in the environment for non-interactive runs:
+The same values can be pre-set in the environment for non-interactive runs
+(add `ASSUME_YES=1` so the yes/no prompts use their defaults):
 
 ```sh
 sudo ALERT_FROM=alerts@example.com ALERT_TO=you@example.com \
   SMTP2GO_API_KEY=api-... REBOOT_TIME=now SCAN_TIME=03:40 \
-  bash install.sh
+  UPDATE_CRON='0 */6 * * *' ASSUME_YES=1 bash install.sh
 ```
 
 ## Files installed

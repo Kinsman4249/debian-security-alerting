@@ -10,8 +10,6 @@
 
 set -euo pipefail
 
-REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-
 if [[ $EUID -ne 0 ]]; then
     echo "Run as root: sudo bash install.sh" >&2
     exit 1
@@ -24,7 +22,46 @@ if [[ -r /etc/os-release ]] && ! grep -q '^ID=debian' /etc/os-release; then
     echo "Warning: this installer targets Debian 12 (bookworm); continuing anyway." >&2
 fi
 
+# Interactive prompts need a terminal even when the script arrives on stdin
+# (for example: curl -fsSL <install.sh url> | sudo bash).
+if [[ ! -t 0 && -r /dev/tty ]]; then
+    exec < /dev/tty
+fi
+
+# If this script was fetched on its own, the helper files are not next to it.
+# Download the repo tarball and run the copy that contains them.
+SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd || true)"
+if [[ -n "$SELF_DIR" && -f "$SELF_DIR/apt/60auto-reboot" && -f "$SELF_DIR/bin/security-scan-alert.sh" ]]; then
+    REPO_DIR="$SELF_DIR"
+else
+    REF="${INSTALL_REF:-main}"
+    echo "Downloading installer files from GitHub (${REF})..."
+    if ! command -v curl >/dev/null 2>&1; then
+        export DEBIAN_FRONTEND=noninteractive
+        apt-get update
+        apt-get install -y --no-install-recommends curl ca-certificates
+    fi
+    BOOTSTRAP_DIR="$(mktemp -d)"
+    trap 'rm -rf "$BOOTSTRAP_DIR"' EXIT
+    if ! curl -fsSL "https://github.com/Kinsman4249/debian-security-alerting/archive/${REF}.tar.gz" \
+        | tar -xz -C "$BOOTSTRAP_DIR"; then
+        echo "Failed to download or extract the installer files." >&2
+        exit 1
+    fi
+    BOOTSTRAP_SCRIPT="$(ls -1 "$BOOTSTRAP_DIR"/*/install.sh 2>/dev/null | head -1 || true)"
+    if [[ -z "$BOOTSTRAP_SCRIPT" ]]; then
+        echo "Downloaded archive did not contain install.sh." >&2
+        exit 1
+    fi
+    bash "$BOOTSTRAP_SCRIPT"
+    exit $?
+fi
+
 prompt() {
+    if [[ ! -t 0 ]]; then
+        echo "No terminal available for prompts; pre-set ALERT_FROM, ALERT_TO, SMTP2GO_API_KEY, REBOOT_TIME, SCAN_TIME and UPDATE_CRON in the environment." >&2
+        exit 1
+    fi
     local __var="$1" __q="$2" __def="${3:-}" __ans
     while :; do
         if [[ -n "$__def" ]]; then
@@ -42,6 +79,10 @@ prompt() {
 }
 
 prompt_secret() {
+    if [[ ! -t 0 ]]; then
+        echo "No terminal available for prompts; pre-set SMTP2GO_API_KEY in the environment." >&2
+        exit 1
+    fi
     local __var="$1" __q="$2" __ans
     while :; do
         read -r -s -p "$__q: " __ans || true
@@ -56,6 +97,14 @@ prompt_secret() {
 
 prompt_yesno() {
     local __q="$1" __def="${2:-y}" __ans
+    if [[ ! -t 0 ]]; then
+        if [[ "${ASSUME_YES:-0}" == "1" ]]; then
+            [[ "$__def" =~ ^[Yy] ]]
+            return $?
+        fi
+        echo "No terminal available for prompts; run interactively or set ASSUME_YES=1 with all settings in the environment." >&2
+        exit 1
+    fi
     while :; do
         read -r -p "$__q [${__def}] " __ans || true
         __ans="${__ans:-$__def}"
