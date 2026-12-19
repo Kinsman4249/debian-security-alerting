@@ -1,0 +1,7 @@
+# Reboot automatically after unattended-upgrades installs packages that need it
+# (typically kernel and libc updates). __REBOOT_NOTE__
+Unattended-Upgrade::Automatic-Reboot "true";
+Unattended-Upgrade::Automatic-Reboot-WithUsers "true";
+Unattended-Upgrade::Automatic-Reboot-Time "__REBOOT_TIME__";
+Unattended-Upgrade::Remove-Unused-Kernel-Packages "true";
+Unattended-Upgrade::Remove-Unused-Dependencies "true";

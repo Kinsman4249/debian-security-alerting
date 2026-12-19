@@ -1,0 +1,5 @@
+SHELL=/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+# apt update+upgrade on the schedule below (default: every 6 hours)
+__CRON_SCHEDULE__ root /usr/local/bin/apt-auto-update.sh >> /var/log/apt-auto-update.log 2>&1

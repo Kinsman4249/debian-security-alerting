@@ -1,0 +1,13 @@
+[Unit]
+Description=Daily security scan and email alert
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/security-scan-alert.sh
+Nice=10
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=multi-user.target
