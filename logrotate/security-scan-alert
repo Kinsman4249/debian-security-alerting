@@ -1,0 +1,9 @@
+/var/log/security-scan-alert.log /var/log/apt-auto-update.log {
+    weekly
+    rotate 8
+    compress
+    delaycompress
+    missingok
+    notifempty
+    create 0640 root adm
+}

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-19
+
+### Added
+
+- Log size guardrails: `systemd/journald-size.conf` caps the journal at 200 MB (500 MB free-space floor, 14-day retention), and `logrotate/security-scan-alert` rotates the scanner and apt cron logs weekly with compression.
+- `systemd/journald-size.conf` and `logrotate/security-scan-alert` are installed by `install.sh`.
+
 ## [1.0.0] - 2026-12-19
 
 ### Added

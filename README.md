@@ -24,6 +24,9 @@ automatic reboots after kernel updates, and a scheduled apt update/upgrade cron.
 - **6-hourly apt update/upgrade cron** (`/etc/cron.d/apt-auto-update`) so
   third-party apt repositories are also refreshed and upgraded, with an
   `flock` guard against overlapping runs.
+- **Log size guardrails**: caps the systemd journal at 200 MB (14-day
+  retention, 500 MB free-space floor) and adds weekly compression/rotation for
+  the scanner and apt cron logs.
 
 ## Requirements
 
@@ -71,6 +74,8 @@ sudo ALERT_FROM=alerts@example.com ALERT_TO=you@example.com \
 | `/etc/cron.d/apt-auto-update` | Scheduled apt update/upgrade |
 | `/etc/apt/apt.conf.d/20auto-upgrades` | Enables `unattended-upgrades` |
 | `/etc/apt/apt.conf.d/60auto-reboot` | Automatic reboot and cleanup settings |
+| `/etc/systemd/journald.conf.d/size.conf` | Caps journald at 200 MB / 14 days |
+| `/etc/logrotate.d/security-scan-alert` | Weekly rotation for scanner and apt cron logs |
 
 Logs: `/var/log/security-scan-alert.log` and `/var/log/apt-auto-update.log`.
 
@@ -120,7 +125,9 @@ sudo rm -f /etc/systemd/system/security-scan-alert.service \
   /etc/systemd/system/security-scan-alert.timer \
   /usr/local/bin/security-scan-alert.sh /usr/local/bin/apt-auto-update.sh \
   /etc/cron.d/apt-auto-update /etc/security-scan-alert.conf \
-  /etc/apt/apt.conf.d/60auto-reboot
+  /etc/apt/apt.conf.d/60auto-reboot \
+  /etc/logrotate.d/security-scan-alert \
+  /etc/systemd/journald.conf.d/size.conf
 sudo rm -rf /etc/security-scan-alert
 sudo systemctl daemon-reload
 ```

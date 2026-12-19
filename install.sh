@@ -120,13 +120,13 @@ prompt_yesno "Proceed?" y || { echo "Aborted."; exit 0; }
 export DEBIAN_FRONTEND=noninteractive
 
 # ---- Packages ---------------------------------------------------------------
-echo "[1/5] Installing packages..."
+echo "[1/6] Installing packages..."
 apt-get update
 apt-get install -y --no-install-recommends \
     unattended-upgrades debsums rkhunter chkrootkit clamav curl ca-certificates
 
 # ---- Unattended upgrades with automatic reboot ------------------------------
-echo "[2/5] Configuring unattended-upgrades and automatic reboot..."
+echo "[2/6] Configuring unattended-upgrades and automatic reboot..."
 printf '%s\n' \
     'APT::Periodic::Update-Package-Lists "1";' \
     'APT::Periodic::Unattended-Upgrade "1";' \
@@ -144,7 +144,7 @@ chmod 644 /etc/apt/apt.conf.d/60auto-reboot
 systemctl enable --now apt-daily.timer apt-daily-upgrade.timer 2>/dev/null || true
 
 # ---- 6-hourly apt update/upgrade cron ---------------------------------------
-echo "[3/5] Installing apt update/upgrade cron job..."
+echo "[3/6] Installing apt update/upgrade cron job..."
 if prompt_yesno "Install the scheduled apt update/upgrade cron job?" y; then
     install -o root -g root -m 755 "$REPO_DIR/bin/apt-auto-update.sh" /usr/local/bin/apt-auto-update.sh
     sed -e "s|__CRON_SCHEDULE__|${UPDATE_CRON}|g" \
@@ -154,7 +154,7 @@ if prompt_yesno "Install the scheduled apt update/upgrade cron job?" y; then
 fi
 
 # ---- Security scan + SMTP2GO alerting ---------------------------------------
-echo "[4/5] Installing security scan and email alerts..."
+echo "[4/6] Installing security scan and email alerts..."
 install -d -o root -g root -m 700 /etc/security-scan-alert
 printf '%s\n' "$SMTP2GO_API_KEY" > /etc/security-scan-alert/smtp2go_api_key
 chmod 600 /etc/security-scan-alert/smtp2go_api_key
@@ -187,8 +187,16 @@ if prompt_yesno "Send a test alert email now?" y; then
     fi
 fi
 
+# ---- Log rotation and journald size cap -------------------------------------
+echo "[5/6] Configuring log rotation and journald size cap..."
+install -d -o root -g root -m 755 /etc/systemd/journald.conf.d
+install -o root -g root -m 644 "$REPO_DIR/systemd/journald-size.conf" /etc/systemd/journald.conf.d/size.conf
+install -o root -g root -m 644 "$REPO_DIR/logrotate/security-scan-alert" /etc/logrotate.d/security-scan-alert
+systemctl restart systemd-journald
+journalctl --vacuum-size=200M >/dev/null 2>&1 || true
+
 # ---- Apply pending updates and reboot if a kernel update is waiting ---------
-echo "[5/5] Applying pending updates..."
+echo "[6/6] Applying pending updates..."
 if prompt_yesno "Run a full package upgrade now?" y; then
     apt-get -y -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold" full-upgrade
 fi
