@@ -121,10 +121,21 @@ if command -v rkhunter >/dev/null 2>&1; then
     fi
 fi
 
-# 4. ClamAV: skip if no signature database, warn if signatures are stale,
-# then scan user, config, web, app and temp directories.
+# 4. ClamAV: try one refresh when the database is missing or stale and the
+# updater daemon is not running, then warn if signatures are still missing or
+# stale, and scan user, config, web, app and temp directories.
 if command -v clamscan >/dev/null 2>&1; then
     db_file="$(ls -t /var/lib/clamav/*.cvd /var/lib/clamav/*.cld 2>/dev/null | head -1 || true)"
+    db_age=999
+    if [[ -n "$db_file" ]]; then
+        db_age=$(( ( $(date +%s) - $(stat -c %Y "$db_file") ) / 86400 ))
+    fi
+    if command -v freshclam >/dev/null 2>&1 \
+        && [[ -z "$db_file" || $db_age -gt 7 ]] \
+        && ! systemctl is-active --quiet clamav-freshclam.service 2>/dev/null; then
+        timeout 300 freshclam --quiet >/dev/null 2>&1 || true
+        db_file="$(ls -t /var/lib/clamav/*.cvd /var/lib/clamav/*.cld 2>/dev/null | head -1 || true)"
+    fi
     if [[ -z "$db_file" ]]; then
         echo "== ClamAV: no signature database found in /var/lib/clamav ==" >> "$FINDINGS"
     else
@@ -156,6 +167,12 @@ fi
 
 # 5. Failed systemd units.
 failed_units="$(systemctl --failed --no-legend --no-pager 2>/dev/null || true)"
+# systemd-networkd-wait-online can fail during boot when cloud-init brings the
+# interface up after the 120s wait. Ignore that stale failure only when a
+# default route exists; a host with no default route still alerts.
+if [[ -n "$failed_units" ]] && ip route show default 2>/dev/null | grep -q .; then
+    failed_units="$(printf '%s\n' "$failed_units" | grep -vF 'systemd-networkd-wait-online.service' || true)"
+fi
 if [[ -n "$failed_units" ]]; then
     {
         echo "== Failed systemd units =="

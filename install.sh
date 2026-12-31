@@ -174,6 +174,10 @@ apt-get update
 apt-get install -y --no-install-recommends \
     unattended-upgrades debsums rkhunter chkrootkit clamav curl ca-certificates
 
+# Debian ships the ClamAV signature updater disabled; enable it so daily scans
+# do not keep alerting about stale signatures.
+systemctl enable --now clamav-freshclam.service 2>/dev/null || true
+
 # ---- Unattended upgrades with automatic reboot ------------------------------
 echo "[2/6] Configuring unattended-upgrades and automatic reboot..."
 printf '%s\n' \

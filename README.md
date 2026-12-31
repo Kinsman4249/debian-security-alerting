@@ -54,6 +54,20 @@ tmp=$(mktemp -d) && gh api repos/Kinsman4249/debian-security-alerting/tarball/ma
   | tar -xz -C "$tmp" && sudo bash "$tmp"/*/install.sh
 ```
 
+### Update an existing install
+
+Run this one-shot command on the server. It updates the installed scripts and
+config templates without prompts, enables the ClamAV signature updater, and
+keeps the existing alert addresses, API key, scan time, reboot time, and apt
+cron schedule:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Kinsman4249/debian-security-alerting/main/update.sh | sudo bash
+```
+
+Set `UPDATE_REF` to a branch or tag to test a specific ref, for example
+`UPDATE_REF=main`.
+
 ### From a clone
 
 ```sh
@@ -160,8 +174,11 @@ Review `/etc/apt/apt.conf.d/20auto-upgrades` if you want to keep or remove
 ## Notes
 
 - `clamav-freshclam` keeps signatures current automatically (service installed
-  with the `clamav` package). The scan reports an alert if the signature
-  database is missing or more than 7 days old.
+  with the `clamav` package). `install.sh` and `update.sh` enable
+  `clamav-freshclam.service`; if the database is still missing or stale and
+  that service is not running, the scan wrapper tries one `freshclam` update
+  before alerting. The scan reports an alert if the signature database is
+  missing or more than 7 days old.
 - `chkrootkit.timer` (enabled by the package) is disabled because the scan
   wrapper runs `chkrootkit` itself and alerts by email.
 - The SMTP2GO API key is kept in a separate 0600 file and sent in the HTTP
@@ -170,13 +187,17 @@ Review `/etc/apt/apt.conf.d/20auto-upgrades` if you want to keep or remove
 - rkhunter may warn about changed file hashes after legitimate package
   upgrades. Run `sudo rkhunter --propupd` to refresh its baseline after
   reviewing the warning.
+- The failed-systemd-unit check ignores
+  `systemd-networkd-wait-online.service` when the host has a default route,
+  because cloud-init can bring the interface up after the boot-time wait
+  times out. A host with no default route still alerts.
 
 ## Development
 
 Check scripts without installing:
 
 ```sh
-bash -n install.sh bin/security-scan-alert.sh bin/apt-auto-update.sh
+bash -n install.sh update.sh bin/security-scan-alert.sh bin/apt-auto-update.sh
 ```
 
 See [CONTRIBUTING.md](./CONTRIBUTING.md) for the contribution workflow.
