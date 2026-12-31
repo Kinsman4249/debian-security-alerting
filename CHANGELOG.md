@@ -7,14 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-30
+
 ### Added
 
 - One-shot update script (`update.sh`, documented in the README) that refreshes installed scripts and config templates while preserving alert settings, API key, scan time, reboot time, and apt cron schedule.
 
 ### Fixed
 
-- Enable `clamav-freshclam.service` in `install.sh` and `update.sh`, and refresh a missing or stale ClamAV database once in the scanner before alerting, so signatures stay current.
-- Ignore `systemd-networkd-wait-online.service` in failed-systemd-unit findings when the host has a default route; genuine offline failures still alert.
+- Enabled `clamav-freshclam.service` in `install.sh` and `update.sh`, and refreshed a missing or stale ClamAV database once in the scanner before alerting, so signatures stay current.
+- Ignored `systemd-networkd-wait-online.service` in failed-systemd-unit findings when the host has a default route; genuine offline failures still alert.
 
 ## [1.0.2] - 2026-12-19
 

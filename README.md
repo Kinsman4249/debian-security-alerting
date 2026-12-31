@@ -45,7 +45,7 @@ curl -fsSL https://raw.githubusercontent.com/Kinsman4249/debian-security-alertin
 
 `install.sh` notices that the helper files are not next to it, downloads the
 repo tarball, and runs the copy inside it. To test a specific branch or tag,
-set `INSTALL_REF`, for example `INSTALL_REF=v1.0.2`.
+set `INSTALL_REF`, for example `INSTALL_REF=v1.1.0`.
 
 Or fetch the tarball with the GitHub CLI (no git clone):
 
